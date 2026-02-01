@@ -1,0 +1,135 @@
+{
+  "uid": "nodeexp-overview-clean",
+  "title": "Сервер — основные метрики",
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "30s",
+  "tags": ["node_exporter", "prometheus"],
+  "time": { "from": "now-30m", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "instance",
+        "label": "Сервер",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "refresh": 1,
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "query": {
+          "query": "label_values(node_uname_info{job=\"node\"}, instance)",
+          "refId": "VarInstance"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Аптайм",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "node_time_seconds{job=\"node\",instance=\"$instance\"} - node_boot_time_seconds{job=\"node\",instance=\"$instance\"}",
+          "legendFormat": "Аптайм",
+          "instant": true
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s", "decimals": 0 }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "orientation": "horizontal", "textMode": "auto", "colorMode": "none", "graphMode": "none" }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Загрузка CPU (%)",
+      "gridPos": { "x": 6, "y": 0, "w": 18, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 - (avg by (instance) (rate(node_cpu_seconds_total{job=\"node\",instance=\"$instance\",mode=\"idle\"}[5m])) * 100)",
+          "legendFormat": "CPU",
+          "instant": false
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 }, "overrides": [] },
+      "options": { "legend": { "showLegend": true, "placement": "bottom", "displayMode": "list" }, "tooltip": { "mode": "single", "sort": "none" } }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Load average",
+      "gridPos": { "x": 0, "y": 4, "w": 6, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "node_load1{job=\"node\",instance=\"$instance\"}", "legendFormat": "load1" },
+        { "refId": "B", "expr": "node_load5{job=\"node\",instance=\"$instance\"}", "legendFormat": "load5" },
+        { "refId": "C", "expr": "node_load15{job=\"node\",instance=\"$instance\"}", "legendFormat": "load15" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "options": { "legend": { "showLegend": true, "placement": "bottom", "displayMode": "list" }, "tooltip": { "mode": "multi", "sort": "none" } }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Использование RAM (%)",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(1 - (node_memory_MemAvailable_bytes{job=\"node\",instance=\"$instance\"} / node_memory_MemTotal_bytes{job=\"node\",instance=\"$instance\"})) * 100",
+          "legendFormat": "RAM",
+          "instant": false
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 }, "overrides": [] },
+      "options": { "legend": { "showLegend": true, "placement": "bottom", "displayMode": "list" }, "tooltip": { "mode": "single", "sort": "none" } }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Диск /: занято (%)",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(1 - (node_filesystem_free_bytes{job=\"node\",instance=\"$instance\",mountpoint=\"/\",fstype!~\"tmpfs|overlay|rootfs\"} / node_filesystem_size_bytes{job=\"node\",instance=\"$instance\",mountpoint=\"/\",fstype!~\"tmpfs|overlay|rootfs\"})) * 100",
+          "legendFormat": "/",
+          "instant": false
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 }, "overrides": [] },
+      "options": { "legend": { "showLegend": true, "placement": "bottom", "displayMode": "list" }, "tooltip": { "mode": "single", "sort": "none" } }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Сеть RX/TX (bytes/s)",
+      "gridPos": { "x": 0, "y": 14, "w": 24, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(node_network_receive_bytes_total{job=\"node\",instance=\"$instance\",device!~\"lo\"}[5m]))",
+          "legendFormat": "RX",
+          "instant": false
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(node_network_transmit_bytes_total{job=\"node\",instance=\"$instance\",device!~\"lo\"}[5m]))",
+          "legendFormat": "TX",
+          "instant": false
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "Bps", "decimals": 0 }, "overrides": [] },
+      "options": { "legend": { "showLegend": true, "placement": "bottom", "displayMode": "list" }, "tooltip": { "mode": "multi", "sort": "none" } }
+    }
+  ]
+}

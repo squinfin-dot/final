@@ -1,0 +1,127 @@
+mappings:
+  # JMeter GraphiteBackendListenerClient default prefix: "jmeter."
+  # Example paths:
+  # jmeter.<sampler>.ok.count
+  # jmeter.<sampler>.ko.count
+  # jmeter.<sampler>.ok.avg|min|max
+  # jmeter.<sampler>.ok.pct90|pct95|pct99
+
+  - match: 'jmeter.*.ok.count'
+    name: jmeter_requests
+    labels:
+      sampler: $1
+      status: ok
+      metric: count
+
+  - match: 'jmeter.*.ko.count'
+    name: jmeter_requests
+    labels:
+      sampler: $1
+      status: ko
+      metric: count
+
+  - match: 'jmeter.*.ok.avg'
+    name: jmeter_response_time_ms
+    labels:
+      sampler: $1
+      status: ok
+      stat: avg
+
+  - match: 'jmeter.*.ok.min'
+    name: jmeter_response_time_ms
+    labels:
+      sampler: $1
+      status: ok
+      stat: min
+
+  - match: 'jmeter.*.ok.max'
+    name: jmeter_response_time_ms
+    labels:
+      sampler: $1
+      status: ok
+      stat: max
+
+  - match: 'jmeter.*.ko.avg'
+    name: jmeter_response_time_ms
+    labels:
+      sampler: $1
+      status: ko
+      stat: avg
+
+  - match: 'jmeter.*.ko.min'
+    name: jmeter_response_time_ms
+    labels:
+      sampler: $1
+      status: ko
+      stat: min
+
+  - match: 'jmeter.*.ko.max'
+    name: jmeter_response_time_ms
+    labels:
+      sampler: $1
+      status: ko
+      stat: max
+
+  - match: 'jmeter.*.ok.pct90'
+    name: jmeter_response_time_percentile_ms
+    labels:
+      sampler: $1
+      status: ok
+      quantile: "0.90"
+
+  - match: 'jmeter.*.ok.pct95'
+    name: jmeter_response_time_percentile_ms
+    labels:
+      sampler: $1
+      status: ok
+      quantile: "0.95"
+
+  - match: 'jmeter.*.ok.pct99'
+    name: jmeter_response_time_percentile_ms
+    labels:
+      sampler: $1
+      status: ok
+      quantile: "0.99"
+
+  - match: 'jmeter.*.ko.pct90'
+    name: jmeter_response_time_percentile_ms
+    labels:
+      sampler: $1
+      status: ko
+      quantile: "0.90"
+
+  - match: 'jmeter.*.ko.pct95'
+    name: jmeter_response_time_percentile_ms
+    labels:
+      sampler: $1
+      status: ko
+      quantile: "0.95"
+
+  - match: 'jmeter.*.ko.pct99'
+    name: jmeter_response_time_percentile_ms
+    labels:
+      sampler: $1
+      status: ko
+      quantile: "0.99"
+
+  # Some JMeter versions export hits as jmeter.<sampler>.h.count
+  - match: 'jmeter.*.h.count'
+    name: jmeter_hits
+    labels:
+      sampler: $1
+
+  # Thread metrics (names may vary slightly by JMeter version)
+  - match: 'jmeter.test.meanAT'
+    name: jmeter_threads_active
+    labels:
+      stat: mean
+
+  - match: 'jmeter.test.minAT'
+    name: jmeter_threads_active
+    labels:
+      stat: min
+
+  - match: 'jmeter.test.maxAT'
+    name: jmeter_threads_active
+    labels:
+      stat: max

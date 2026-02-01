@@ -1,0 +1,158 @@
+{
+  "uid": "jmeter-backend-listener",
+  "title": "JMeter — Backend Listener (Prometheus)",
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "10s",
+  "tags": ["jmeter", "prometheus"],
+  "time": { "from": "now-30m", "to": "now" },
+  "templating": {
+    "list": [
+      {
+        "name": "testName",
+        "label": "Тест",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "refresh": 1,
+        "sort": 1,
+        "query": { "query": "label_values(jmeter_active_threads{job=\"jmeter\"}, testName)", "refId": "VarTest" },
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "runId",
+        "label": "Запуск",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "refresh": 1,
+        "sort": 1,
+        "query": { "query": "label_values(jmeter_active_threads{job=\"jmeter\",testName=\"$testName\"}, runId)", "refId": "VarRun" },
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "requestName",
+        "label": "Запрос",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "refresh": 1,
+        "sort": 1,
+        "query": { "query": "label_values(jmeter_requests{job=\"jmeter\",testName=\"$testName\",runId=\"$runId\"}, requestName)", "refId": "VarReq" },
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*"
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Активные потоки (VU)",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(jmeter_active_threads{job=\"jmeter\",testName=\"$testName\",runId=\"$runId\"})",
+          "legendFormat": "threads",
+          "instant": true
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0 }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "orientation": "horizontal", "textMode": "auto", "colorMode": "value", "graphMode": "none" }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "RPS (всего)",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(jmeter_requests{job=\"jmeter\",testName=\"$testName\",runId=\"$runId\",requestName=~\"$requestName\"}[1m]))",
+          "legendFormat": "rps",
+          "instant": true
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "reqps", "decimals": 2 }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "orientation": "horizontal", "textMode": "auto", "colorMode": "value", "graphMode": "none" }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Ошибка (%)",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (sum(rate(jmeter_requests{job=\"jmeter\",testName=\"$testName\",runId=\"$runId\",requestName=~\"$requestName\",requestStatus!~\"OK|ok|success\"}[1m])) / sum(rate(jmeter_requests{job=\"jmeter\",testName=\"$testName\",runId=\"$runId\",requestName=~\"$requestName\"}[1m])))",
+          "legendFormat": "error%",
+          "instant": true
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percent", "decimals": 2, "min": 0, "max": 100 }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "orientation": "horizontal", "textMode": "auto", "colorMode": "value", "graphMode": "none" }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "RPS по статусам",
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(jmeter_requests{job=\"jmeter\",testName=\"$testName\",runId=\"$runId\",requestName=~\"$requestName\"}[1m])) by (requestStatus)",
+          "legendFormat": "{{requestStatus}}",
+          "instant": false
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "options": { "legend": { "showLegend": true, "placement": "bottom", "displayMode": "list" }, "tooltip": { "mode": "multi", "sort": "none" } }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Время ответа p95 / p99 (ms)",
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 7 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(jmeter_response_time{job=\"jmeter\",testName=\"$testName\",runId=\"$runId\",requestName=~\"$requestName\",quantile=\"0.95\"})",
+          "legendFormat": "p95",
+          "instant": false
+        },
+        {
+          "refId": "B",
+          "expr": "max(jmeter_response_time{job=\"jmeter\",testName=\"$testName\",runId=\"$runId\",requestName=~\"$requestName\",quantile=\"0.99\"})",
+          "legendFormat": "p99",
+          "instant": false
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ms", "decimals": 0 }, "overrides": [] },
+      "options": { "legend": { "showLegend": true, "placement": "bottom", "displayMode": "list" }, "tooltip": { "mode": "multi", "sort": "none" } }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Время ответа по группам (ms, p95)",
+      "gridPos": { "x": 0, "y": 11, "w": 24, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (requestName) (jmeter_response_time{job=\"jmeter\",testName=\"$testName\",runId=\"$runId\",requestName=~\"$requestName\",quantile=\"0.95\"})",
+          "legendFormat": "{{requestName}}",
+          "instant": false
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ms", "decimals": 0 }, "overrides": [] },
+      "options": { "legend": { "showLegend": true, "placement": "bottom", "displayMode": "list" }, "tooltip": { "mode": "multi", "sort": "none" } }
+    }
+  ]
+}

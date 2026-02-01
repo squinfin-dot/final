@@ -1,0 +1,24 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: node
+    static_configs:
+      - targets:
+          - "194.87.238.215:9100"
+
+  # JMeter via Graphite Backend Listener -> graphite_exporter (Graphite plaintext :2003 -> /metrics :9108)
+  - job_name: jmeter_graphite
+    scrape_interval: 5s
+    static_configs:
+      - targets:
+          - "graphite_exporter:9108"
+
+  # If your JMeter Backend Listener is push-based, point it to Pushgateway:
+  # http://localhost:9091 (host) or http://pushgateway:9091 (from docker network)
+  - job_name: pushgateway
+    honor_labels: true
+    static_configs:
+      - targets:
+          - "pushgateway:9091"
